@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>لمة</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--teal:#0f766e;--teal2:#14b8a6;--sand:#f5efe3;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--sand);color:var(--ink)}
+#app{max-width:640px;margin:0 auto;min-height:100vh;background:#fff;position:relative;padding-bottom:70px}
+header{position:sticky;top:0;background:var(--teal);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+header h1{margin:0;font-size:22px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:20px;padding:8px 18px;font-weight:600}
+.btn.sec{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+.btn.sm{padding:4px 12px;font-size:13px}
+.btn:disabled{opacity:.5}
+input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;direction:rtl}
+textarea{resize:none;min-height:70px}
+.box{padding:14px 16px;border-bottom:1px solid var(--line)}
+.post .top{display:flex;gap:10px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;background:var(--teal2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;overflow:hidden;background-size:cover;background-position:center}
+.av img{width:100%;height:100%;object-fit:cover}
+.nm{font-weight:700;cursor:pointer}.hd{color:var(--mute);font-size:13px;direction:ltr;display:inline-block}
+.body{margin:8px 0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.media{width:100%;max-height:480px;border-radius:12px;background:#000;display:block;margin:8px 0;object-fit:contain}
+.act{display:flex;gap:18px;color:var(--mute);font-size:14px;align-items:center}
+.act button{background:none;border:0;color:var(--mute);padding:4px 0}
+.act .on{color:#e11d48}
+.tag{color:var(--teal);cursor:pointer}
+.cm{background:#f9fafb;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:640px;margin:0 auto;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;border:0;padding:12px 0;font-size:12px;color:var(--mute)}
+nav button.on{color:var(--teal);font-weight:700}
+.badge{background:#e11d48;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-inline-start:4px}
+.mute{color:var(--mute);font-size:13px}
+.center{text-align:center;padding:30px 16px}
+.err{color:#b91c1c;font-size:14px;margin:8px 0;min-height:18px}
+.hero{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:36px 20px;text-align:center}
+.hero h2{margin:0 0 6px;font-size:34px}
+.stats{display:flex;gap:18px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;z-index:60}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--line)}
+.st{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;width:64px;flex:none;cursor:pointer}
+.st .ring{width:58px;height:58px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--teal2),#f59e0b)}
+.st .ring .av{width:100%;height:100%;border:2px solid #fff}
+.st .add{background:#e5e7eb;color:var(--teal);font-size:26px}
+.st span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.viewer{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.viewer .bars{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:4px}
+.viewer .bars i{flex:1;height:3px;background:#555;border-radius:2px;overflow:hidden}
+.viewer .bars i b{display:block;height:100%;background:#fff;width:0}
+.viewer .media{max-height:80vh;max-width:100%;margin:0}
+.viewer .who{position:absolute;top:20px;right:14px;left:14px;color:#fff;display:flex;gap:8px;align-items:center;z-index:2}
+.viewer .x{background:none;border:0;color:#fff;font-size:28px}
+.viewer .cap{color:#fff;margin-top:12px;padding:0 20px;text-align:center}
+.bub{max-width:78%;padding:8px 12px;border-radius:16px;margin:4px 0;word-break:break-word;white-space:pre-wrap}
+.bub.me{background:var(--teal);color:#fff;margin-inline-start:auto;border-end-start-radius:4px}
+.bub.them{background:#f1f5f9;margin-inline-end:auto}
+.thread{padding:8px 16px;min-height:50vh}
+.send{position:sticky;bottom:60px;background:#fff;padding:8px 16px;border-top:1px solid var(--line)}
+.prev{position:relative;margin-top:8px}
+.prev .media{max-height:220px}
+.prev button{position:absolute;top:6px;left:6px;background:#000a;color:#fff;border:0;border-radius:50%;width:28px;height:28px}
+.clip{background:none;border:0;font-size:22px;color:var(--teal);padding:0 6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPABASE_URL='https://gievhhhddlshqveakgus.supabase.co';
+const SUPABASE_KEY='sb_publishable_3lxIWuu5MXMiKOFmRopUDg_pVbC3mnP';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $app=document.getElementById('app');
+const MAX_VIDEO_MB=25,MAX_VIDEO_SEC=30;
+const S={user:null,me:null,tab:'home',blocked:new Set(),following:new Set(),openComments:new Set(),viewProfile:null,thread:null,query:'',authMode:'in',seen:+(localStorage.lema_seen||0),badge:0,msgBadge:0,pending:null,storyPending:null,stories:[]};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return 'الآن';if(s<3600)return 'من '+Math.floor(s/60)+' د';if(s<86400)return 'من '+Math.floor(s/3600)+' س';return new Date(d).toLocaleDateString('ar-EG')};
+const linkTags=t=>esc(t).replace(/#([\p{L}\p{N}_]+)/gu,(m,w)=>`<span class="tag" onclick="searchTag('${w}')">#${w}</span>`);
+const toast=m=>{const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)};
+const ini=n=>esc((n||'?').trim().charAt(0));
+const av=(p,size)=>`<div class="av" ${size?`style="width:${size}px;height:${size}px;font-size:${size/2.2}px"`:''}>${p?.avatar_url?`<img src="${esc(p.avatar_url)}" alt="">`:ini(p?.name)}</div>`;
+const mediaHTML=(u,t)=>!u?'':t==='video'?`<video class="media" src="${esc(u)}" controls playsinline preload="metadata"></video>`:`<img class="media" src="${esc(u)}" loading="lazy" alt="">`;
+
+/* ---------- media helpers ---------- */
+function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>rej(new Error('img'));i.src=u})}
+async function shrinkImage(file,max){
+  const i=await loadImage(file);const k=Math.min(1,max/Math.max(i.width,i.height));
+  const c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.8));
+}
+function videoDuration(file){return new Promise(res=>{const v=document.createElement('video'),u=URL.createObjectURL(file);v.preload='metadata';v.onloadedmetadata=()=>{URL.revokeObjectURL(u);res(v.duration)};v.onerror=()=>res(NaN);v.src=u})}
+async function prepMedia(file,maxImg){
+  if(!file)return null;
+  if(file.type.startsWith('image/')){const b=await shrinkImage(file,maxImg||1280);return {blob:b,type:'image',ext:'jpg',mime:'image/jpeg',url:URL.createObjectURL(b)}}
+  if(file.type.startsWith('video/')){
+    if(file.size>MAX_VIDEO_MB*1048576){toast('الفيديو كبير: الحد '+MAX_VIDEO_MB+' ميجا');return null}
+    const d=await videoDuration(file);
+    if(isFinite(d)&&d>MAX_VIDEO_SEC+1){toast('الفيديو أطول من '+MAX_VIDEO_SEC+' ثانية');return null}
+    const ext=file.type==='video/webm'?'webm':file.type==='video/quicktime'?'mov':'mp4';
+    return {blob:file,type:'video',ext,mime:file.type,url:URL.createObjectURL(file)};
+  }
+  toast('نوع الملف مش مدعوم');return null;
+}
+async function uploadMedia(m){
+  const path=`${S.user.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${m.ext}`;
+  const {error}=await sb.storage.from('media').upload(path,m.blob,{contentType:m.mime,cacheControl:'31536000'});
+  if(error)throw error;
+  return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+/* ---------- init / auth ---------- */
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();
+  S.user=session?.user||null;
+  if(S.user) await loadMe();
+  render();
+  sb.auth.onAuthStateChange(async(_e,s)=>{const u=s?.user||null;if((u?.id)!==(S.user?.id)){S.user=u;if(u)await loadMe();else S.me=null;render()}});
+  setInterval(()=>{if(!S.user)return;updateBadges();if(S.tab==='msgs'&&S.thread)refreshThread()},5000);
+  setInterval(()=>{if(S.user&&!S.thread&&(S.tab==='home'||S.tab==='notif'||S.tab==='msgs')&&!document.activeElement?.matches('input,textarea')&&!document.querySelector('.viewer'))render(true)},60000);
+}
+async function loadMe(){
+  const {data}=await sb.from('profiles').select('*').eq('id',S.user.id).single();S.me=data;
+  const [b,f]=await Promise.all([sb.from('blocks').select('blocked'),sb.from('follows').select('following').eq('follower',S.user.id)]);
+  S.blocked=new Set((b.data||[]).map(x=>x.blocked));S.following=new Set((f.data||[]).map(x=>x.following));
+}
+function authView(){
+  const up=S.authMode==='up';
+  return `<div class="hero"><h2>لمة</h2><div>مكان الناس تتجمع فيه وتتكلم</div></div>
+  <div class="box"><div class="err" id="err"></div>
+  ${up?'<input id="nm" placeholder="الاسم" maxlength="40"><br><br>':''}
+  <input id="hd" placeholder="اسم المستخدم (حروف إنجليزي وأرقام و _)" dir="ltr" maxlength="20" autocapitalize="none"><br><br>
+  <input id="pw" type="password" placeholder="كلمة المرور (6 حروف على الأقل)" dir="ltr"><br><br>
+  <button class="btn" style="width:100%" onclick="doAuth()">${up?'إنشاء حساب':'دخول'}</button>
+  <p class="center mute">${up?'عندك حساب؟':'لسه ماعندكش حساب؟'} <a href="#" onclick="S.authMode='${up?'in':'up'}';render();return false" style="color:var(--teal);font-weight:700">${up?'ادخل':'سجّل'}</a></p>
+  <p class="mute">بإنشاء حساب بتوافق إنك ماتنشرش حاجة مسيئة، وأي منشور ممكن يتبلّغ عنه.</p></div>`;
+}
+async function doAuth(){
+  const hd=document.getElementById('hd').value.trim().toLowerCase(),pw=document.getElementById('pw').value,er=document.getElementById('err');
+  if(!/^[a-z0-9_]{3,20}$/.test(hd)){er.textContent='اسم المستخدم 3 إلى 20 حرف إنجليزي أو رقم أو _';return}
+  if(pw.length<6){er.textContent='كلمة المرور قصيرة';return}
+  const email=hd+'@lema-app.com';er.textContent='...';
+  if(S.authMode==='up'){
+    const name=document.getElementById('nm').value.trim()||hd;
+    const {error}=await sb.auth.signUp({email,password:pw,options:{data:{handle:hd,name}}});
+    if(error){er.textContent=/already|registered/i.test(error.message)?'اسم المستخدم ده مستخدم':'مشكلة: '+error.message;return}
+  }else{
+    const {error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error){er.textContent='اسم المستخدم أو كلمة المرور غلط';return}
+  }
+}
+function shell(inner){
+  const t=[['home','الرئيسية',0],['explore','استكشاف',0],['msgs','الرسائل',S.msgBadge],['notif','الإشعارات',S.badge],['me','حسابي',0]];
+  return `<header><h1>لمة</h1><div class="row"><span class="mute" style="color:#d1fae5">@${esc(S.me?.handle||'')}</span><button class="btn sm sec" onclick="sb.auth.signOut()">خروج</button></div></header>
+  <div id="main">${inner}</div>
+  <nav>${t.map(([k,l,n])=>`<button data-k="${k}" class="${S.tab===k?'on':''}" onclick="go('${k}')">${l}${n?`<span class="badge">${n}</span>`:''}</button>`).join('')}</nav>`;
+}
+function go(t){S.tab=t;S.viewProfile=null;S.thread=null;render()}
+function searchTag(w){S.tab='explore';S.query='#'+w;S.viewProfile=null;S.thread=null;render()}
+
+/* ---------- posts ---------- */
+const PSEL='handle,name,avatar_url';
+const POSTQ=`*, profiles:user_id(${PSEL}), likes(user_id), comments(id,body,created_at,user_id,profiles:user_id(${PSEL}))`;
+function postHTML(p){
+  const liked=(p.likes||[]).some(l=>l.user_id===S.user.id),own=p.user_id===S.user.id;
+  const cms=p.comments||[],open=S.openComments.has(p.id);
+  return `<div class="box post" id="p${p.id}"><div class="top">${av(p.profiles)}<div><span class="nm" onclick="openProfile('${p.user_id}')">${esc(p.profiles?.name)}</span> <span class="hd">@${esc(p.profiles?.handle)}</span><div class="mute">${fmt(p.created_at)}</div></div></div>
+  ${p.body&&p.body.trim()?`<div class="body">${linkTags(p.body)}</div>`:''}${mediaHTML(p.media_url,p.media_type)}
+  <div class="act"><button class="${liked?'on':''}" onclick="toggleLike(${p.id},${liked})">${liked?'♥':'♡'} ${(p.likes||[]).length}</button>
+  <button onclick="toggleCm(${p.id})">💬 ${cms.length}</button><span class="sp"></span>
+  ${own?`<button onclick="delPost(${p.id})">حذف</button>`:`<button onclick="openThread('${p.user_id}')">رسالة</button><button onclick="report(${p.id})">إبلاغ</button><button onclick="blockUser('${p.user_id}')">حظر</button>`}</div>
+  ${open?`<div>${cms.filter(c=>!S.blocked.has(c.user_id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(c=>`<div class="cm"><b>${esc(c.profiles?.name)}</b> <span class="mute">@${esc(c.profiles?.handle)}</span><div>${linkTags(c.body)}</div></div>`).join('')}
+  <div class="row" style="margin-top:6px"><input id="ci${p.id}" placeholder="اكتب تعليق" maxlength="280" onkeydown="if(event.key==='Enter')addComment(${p.id})"><button class="btn sm" onclick="addComment(${p.id})">أرسل</button></div></div>`:''}</div>`;
+}
+function storiesBar(){
+  const by={};S.stories.forEach(s=>{if(S.blocked.has(s.user_id))return;(by[s.user_id]=by[s.user_id]||{p:s.profiles,l:[]}).l.push(s)});
+  const ids=Object.keys(by).sort((a,b)=>(a===S.user.id?-1:b===S.user.id?1:0));
+  return `<div class="stories"><div class="st" onclick="document.getElementById('stfile').click()"><div class="ring" style="background:none"><div class="av add" style="width:100%;height:100%">+</div></div><span>قصتك</span></div>
+  <input id="stfile" type="file" accept="image/*,video/*" hidden onchange="addStory(this)">
+  ${ids.map(id=>`<div class="st" onclick="openStory('${id}')"><div class="ring">${av(by[id].p)}</div><span>${esc(by[id].p?.name)}</span></div>`).join('')}</div>`;
+}
+async function homeView(){
+  const [{data,error},st]=await Promise.all([sb.from('posts').select(POSTQ).order('created_at',{ascending:false}).limit(60),sb.from('stories').select(`*, profiles:user_id(${PSEL})`).order('created_at',{ascending:true})]);
+  S.stories=st.data||[];
+  if(error)return `<div class="center err">تعذّر التحميل</div>`;
+  const posts=(data||[]).filter(p=>!S.blocked.has(p.user_id));
+  return storiesBar()+`<div class="box"><textarea id="newp" maxlength="280" placeholder="إيه الجديد؟" oninput="document.getElementById('cnt').textContent=this.value.length"></textarea>
+  <div id="prevbox">${previewHTML()}</div>
+  <div class="row"><button class="clip" onclick="document.getElementById('pfile').click()" title="صورة أو فيديو">📷</button><input id="pfile" type="file" accept="image/*,video/*" hidden onchange="pickMedia(this)"><span class="mute"><span id="cnt">0</span>/280</span><span class="sp"></span><button class="btn" id="pubtn" onclick="addPost()">انشر</button></div></div>`+
+  (posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش منشورات لسه. كن أول واحد ينشر!</div>');
+}
+function previewHTML(){return S.pending?`<div class="prev">${mediaHTML(S.pending.url,S.pending.type)}<button onclick="S.pending=null;document.getElementById('prevbox').innerHTML=''">✕</button></div>`:''}
+async function pickMedia(el){const f=el.files[0];el.value='';if(!f)return;const m=await prepMedia(f,1280);if(!m)return;S.pending=m;document.getElementById('prevbox').innerHTML=previewHTML()}
+async function addPost(){
+  const ta=document.getElementById('newp'),t=ta.value.trim();if(!t&&!S.pending)return;
+  const b=document.getElementById('pubtn');b.disabled=true;b.textContent='...';
+  try{
+    const row={body:t||' '};
+    if(S.pending){row.media_url=await uploadMedia(S.pending);row.media_type=S.pending.type}
+    const {error}=await sb.from('posts').insert(row);if(error)throw error;
+    S.pending=null;render();
+  }catch(e){toast('ماتنشرش: '+(e.message||'مشكلة'));b.disabled=false;b.textContent='انشر'}
+}
+async function toggleLike(id,liked){const r=liked?await sb.from('likes').delete().eq('post_id',id).eq('user_id',S.user.id):await sb.from('likes').insert({post_id:id});if(r.error)toast('حصلت مشكلة');render(true)}
+function toggleCm(id){S.openComments.has(id)?S.openComments.delete(id):S.openComments.add(id);render(true)}
+async function addComment(id){const el=document.getElementById('ci'+id),t=el.value.trim();if(!t)return;const {error}=await sb.from('comments').insert({post_id:id,body:t});if(error)return toast('حصلت مشكلة');render(true)}
+async function delPost(id){if(!confirm('تحذف المنشور؟'))return;await sb.from('posts').delete().eq('id',id);render(true)}
+async function report(id){const r=prompt('سبب الإبلاغ (اختياري)');if(r===null)return;const {error}=await sb.from('reports').insert({post_id:id,reason:r.slice(0,200)});toast(error?'حصلت مشكلة':'تم الإبلاغ، شكرًا')}
+async function blockUser(id){if(!confirm('تحظر الحساب ده؟ مش هتشوف منشوراته.'))return;await sb.from('blocks').insert({blocked:id});S.blocked.add(id);S.following.delete(id);toast('تم الحظر');render(true)}
+async function toggleFollow(id,f){const r=f?await sb.from('follows').delete().eq('follower',S.user.id).eq('following',id):await sb.from('follows').insert({following:id});if(r.error)return toast('حصلت مشكلة');f?S.following.delete(id):S.following.add(id);render(true)}
+
+/* ---------- stories ---------- */
+async function addStory(el){
+  const f=el.files[0];el.value='';if(!f)return;
+  const m=await prepMedia(f,1080);if(!m)return;
+  toast('بنرفع القصة...');
+  try{const url=await uploadMedia(m);const {error}=await sb.from('stories').insert({media_url:url,media_type:m.type});if(error)throw error;toast('اتنشرت القصة (24 ساعة)');render(true)}
+  catch(e){toast('ماتنشرتش: '+(e.message||'مشكلة'))}
+}
+let stTimer=null;
+function openStory(uid){
+  const list=S.stories.filter(s=>s.user_id===uid);if(!list.length)return;
+  let i=0;const v=document.createElement('div');v.className='viewer';document.body.appendChild(v);
+  const close=()=>{clearTimeout(stTimer);v.remove()};
+  const show=()=>{
+    clearTimeout(stTimer);
+    if(i>=list.length)return close();
+    const s=list[i],own=uid===S.user.id;
+    v.innerHTML=`<div class="bars">${list.map((_,k)=>`<i><b style="width:${k<i?100:0}%"></b></i>`).join('')}</div>
+    <div class="who">${av(s.profiles,36)}<b>${esc(s.profiles?.name)}</b><span style="opacity:.7;font-size:12px">${fmt(s.created_at)}</span><span class="sp"></span>${own?`<button class="x" id="stdel" style="font-size:14px">حذف</button>`:''}<button class="x" id="stx">✕</button></div>
+    ${mediaHTML(s.media_url,s.media_type).replace('controls','').replace('<video','<video autoplay')}${s.caption?`<div class="cap">${esc(s.caption)}</div>`:''}`;
+    v.querySelector('#stx').onclick=e=>{e.stopPropagation();close()};
+    const d=v.querySelector('#stdel');if(d)d.onclick=async e=>{e.stopPropagation();await sb.from('stories').delete().eq('id',s.id);close();render(true)};
+    const bar=v.querySelectorAll('.bars i b')[i];
+    const next=()=>{i++;show()};
+    const vid=v.querySelector('video');
+    if(vid){vid.onended=next;vid.onplay=()=>{bar.style.transition='width '+(vid.duration||10)+'s linear';bar.style.width='100%'};vid.play().catch(()=>{});stTimer=setTimeout(next,(MAX_VIDEO_SEC+5)*1000)}
+    else{requestAnimationFrame(()=>{bar.style.transition='width 5s linear';bar.style.width='100%'});stTimer=setTimeout(next,5000)}
+    v.onclick=ev=>{const x=ev.clientX/innerWidth;if(x>.5){i=Math.max(0,i-1)}else{i++}show()};
+  };
+  show();
+}
+
+/* ---------- explore / people ---------- */
+async function exploreView(){
+  const q=S.query.trim();
+  const box=`<div class="box"><input id="q" value="${esc(q)}" placeholder="ابحث عن ناس أو كلمات أو #وسم" onkeydown="if(event.key==='Enter'){S.query=this.value;render()}"></div>`;
+  if(!q){
+    const {data}=await sb.from('posts').select('body').order('created_at',{ascending:false}).limit(200);
+    const c={};(data||[]).forEach(p=>(p.body.match(/#[\p{L}\p{N}_]+/gu)||[]).forEach(t=>c[t]=(c[t]||0)+1));
+    const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    const {data:ppl}=await sb.from('profiles').select('id,handle,name,avatar_url').order('created_at',{ascending:false}).limit(8);
+    return box+`<div class="box"><b>الأكثر تداولًا</b><div style="margin-top:8px">${top.length?top.map(([t,n])=>`<div class="tag" onclick="searchTag('${t.slice(1)}')">${esc(t)} <span class="mute">(${n})</span></div>`).join(''):'<span class="mute">لسه مفيش وسوم</span>'}</div></div>
+    <div class="box"><b>ناس جديدة</b>${(ppl||[]).filter(u=>u.id!==S.user.id&&!S.blocked.has(u.id)).map(personRow).join('')}</div>`;
+  }
+  const term=q.replace(/[%,()]/g,' ');
+  const [pp,po]=await Promise.all([
+    q.startsWith('#')?{data:[]}:sb.from('profiles').select('id,handle,name,avatar_url').or(`handle.ilike.%${term}%,name.ilike.%${term}%`).limit(10),
+    sb.from('posts').select(POSTQ).ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(40)]);
+  const posts=(po.data||[]).filter(p=>!S.blocked.has(p.user_id));
+  return box+((pp.data||[]).length?`<div class="box"><b>ناس</b>${pp.data.filter(u=>!S.blocked.has(u.id)).map(personRow).join('')}</div>`:'')+(posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش نتائج</div>');
+}
+function personRow(u){
+  const f=S.following.has(u.id);
+  return `<div class="row" style="margin-top:10px">${av(u)}<div class="sp" onclick="openProfile('${u.id}')" style="cursor:pointer"><b>${esc(u.name)}</b> <span class="hd">@${esc(u.handle)}</span></div>${u.id===S.user.id?'':`<button class="btn sm ${f?'sec':''}" onclick="toggleFollow('${u.id}',${f})">${f?'بتتابعه':'تابع'}</button>`}</div>`;
+}
+
+/* ---------- notifications ---------- */
+async function notifView(){
+  const [l,c,f]=await Promise.all([
+    sb.from('likes').select(`created_at,profiles:user_id(name,handle),posts!inner(user_id,body)`).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).order('created_at',{ascending:false}).limit(30),
+    sb.from('comments').select(`created_at,body,user_id,profiles:user_id(name,handle),posts!inner(user_id,body)`).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).order('created_at',{ascending:false}).limit(30),
+    sb.from('follows').select(`created_at,follower,profiles:follower(name,handle)`).eq('following',S.user.id).order('created_at',{ascending:false}).limit(30)]);
+  const items=[...(l.data||[]).map(x=>({t:x.created_at,u:x.profiles,k:'like',p:x.posts.body})),
+    ...(c.data||[]).map(x=>({t:x.created_at,u:x.profiles,k:'comment',p:x.posts.body,m:x.body,uid:x.user_id})),
+    ...(f.data||[]).map(x=>({t:x.created_at,u:x.profiles,k:'follow',uid:x.follower}))]
+    .filter(x=>!x.uid||!S.blocked.has(x.uid)).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,40);
+  S.seen=Date.now();localStorage.lema_seen=S.seen;S.badge=0;
+  const perm=('Notification' in window&&Notification.permission==='default')?`<div class="box"><button class="btn sm" onclick="askNotif()">فعّل تنبيهات الموبايل (وانت فاتح التطبيق)</button></div>`:'';
+  return perm+(items.length?items.map(i=>`<div class="box"><b>${esc(i.u?.name)}</b> ${i.k==='like'?'أعجبه منشورك':i.k==='comment'?'علّق على منشورك':'بدأ يتابعك'} <span class="mute">${fmt(i.t)}</span>${i.p?`<div class="mute" style="margin-top:4px">«${esc(i.p.slice(0,60))}»</div>`:''}${i.m?`<div class="cm">${esc(i.m)}</div>`:''}</div>`).join(''):'<div class="center mute">مفيش إشعارات لسه</div>');
+}
+function askNotif(){try{Notification.requestPermission().then(()=>render())}catch(e){toast('المتصفح مش بيدعم')}}
+function systemNotify(title,body){try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body})}catch(e){}}
+async function updateBadges(){
+  try{
+    const since=new Date(S.seen||0).toISOString();
+    const [l,c,f,m]=await Promise.all([
+      sb.from('likes').select('post_id,posts!inner(user_id)',{count:'exact',head:true}).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).gt('created_at',since),
+      sb.from('comments').select('id,posts!inner(user_id)',{count:'exact',head:true}).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).gt('created_at',since),
+      sb.from('follows').select('follower',{count:'exact',head:true}).eq('following',S.user.id).gt('created_at',since),
+      sb.from('messages').select('id',{count:'exact',head:true}).eq('recipient',S.user.id).is('read_at',null)]);
+    const n=(S.tab==='notif')?0:(l.count||0)+(c.count||0)+(f.count||0),mm=m.count||0;
+    if(n>S.badge)systemNotify('لمة','عندك إشعار جديد');
+    if(mm>S.msgBadge)systemNotify('لمة','عندك رسالة جديدة');
+    if(n!==S.badge||mm!==S.msgBadge){S.badge=n;S.msgBadge=mm;
+      document.querySelectorAll('nav button').forEach(b=>{const k=b.dataset.k,v=k==='notif'?n:k==='msgs'?mm:0;const base={home:'الرئيسية',explore:'استكشاف',msgs:'الرسائل',notif:'الإشعارات',me:'حسابي'}[k];b.innerHTML=base+(v?`<span class="badge">${v}</span>`:'')})}
+  }catch(e){}
+}
+
+/* ---------- messages ---------- */
+async function msgsView(){
+  if(S.thread)return threadView();
+  const {data}=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(300);
+  const by={};(data||[]).forEach(m=>{const o=m.sender===S.user.id?m.recipient:m.sender;if(S.blocked.has(o))return;if(!by[o])by[o]={last:m,unread:0};if(m.recipient===S.user.id&&!m.read_at)by[o].unread++});
+  const ids=Object.keys(by);
+  if(!ids.length)return `<div class="center mute">مفيش رسائل لسه.<br>افتح بروفايل حد واضغط «رسالة».</div>`;
+  const {data:ps}=await sb.from('profiles').select('id,handle,name,avatar_url').in('id',ids);
+  const pm=Object.fromEntries((ps||[]).map(p=>[p.id,p]));
+  return ids.map(id=>{const p=pm[id],x=by[id];return `<div class="box row" style="cursor:pointer" onclick="openThread('${id}')">${av(p)}<div class="sp"><b>${esc(p?.name)}</b> <span class="hd">@${esc(p?.handle)}</span><div class="mute">${x.last.sender===S.user.id?'أنت: ':''}${esc(x.last.body.slice(0,50))}</div></div>${x.unread?`<span class="badge">${x.unread}</span>`:''}<span class="mute">${fmt(x.last.created_at)}</span></div>`}).join('');
+}
+async function openThread(id){S.tab='msgs';S.thread=id;S.viewProfile=null;window.scrollTo(0,0);render()}
+async function threadView(){
+  const id=S.thread;
+  const {data:p}=await sb.from('profiles').select('id,handle,name,avatar_url').eq('id',id).single();
+  S.threadP=p;
+  return `<div class="box row"><button class="btn sm sec" onclick="S.thread=null;render()">رجوع</button>${av(p)}<div><b>${esc(p?.name)}</b> <span class="hd">@${esc(p?.handle)}</span></div></div>
+  <div class="thread" id="thread"></div>
+  <div class="send row"><input id="mi" placeholder="اكتب رسالة" maxlength="1000" onkeydown="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">أرسل</button></div>`;
+}
+let lastThreadSig='';
+async function refreshThread(){
+  const id=S.thread,el=document.getElementById('thread');if(!id||!el)return;
+  const me=S.user.id;
+  const {data}=await sb.from('messages').select('*').or(`and(sender.eq.${me},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${me})`).order('created_at',{ascending:true}).limit(200);
+  const sig=(data||[]).map(m=>m.id).join(',');
+  if(sig!==lastThreadSig){
+    const atBottom=innerHeight+scrollY>=document.body.scrollHeight-80||!lastThreadSig;
+    el.innerHTML=(data||[]).map(m=>`<div class="bub ${m.sender===me?'me':'them'}">${esc(m.body)}</div>`).join('')||'<div class="center mute">ابدأ المحادثة</div>';
+    lastThreadSig=sig;if(atBottom)window.scrollTo(0,document.body.scrollHeight);
+  }
+  if((data||[]).some(m=>m.recipient===me&&!m.read_at)){await sb.from('messages').update({read_at:new Date().toISOString()}).eq('recipient',me).eq('sender',id).is('read_at',null);updateBadges()}
+}
+async function sendMsg(){
+  const el=document.getElementById('mi'),t=el.value.trim();if(!t||!S.thread)return;
+  el.value='';
+  const {error}=await sb.from('messages').insert({recipient:S.thread,body:t});
+  if(error){toast('الرسالة ماوصلتش');el.value=t;return}
+  lastThreadSig='';refreshThread();
+}
+
+/* ---------- profile ---------- */
+async function profileView(id){
+  const [pr,po,fo,fg]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',id).single(),
+    sb.from('posts').select(POSTQ).eq('user_id',id).order('created_at',{ascending:false}).limit(40),
+    sb.from('follows').select('follower',{count:'exact',head:true}).eq('following',id),
+    sb.from('follows').select('following',{count:'exact',head:true}).eq('follower',id)]);
+  const u=pr.data;if(!u)return '<div class="center err">الحساب مش موجود</div>';
+  const mine=id===S.user.id,f=S.following.has(id),posts=po.data||[];
+  return `<div class="box"><div class="row">${av(u,64)}<div class="sp"><div class="nm">${esc(u.name)}</div><div class="hd">@${esc(u.handle)}</div></div>
+  ${mine?'':`<button class="btn sm sec" onclick="openThread('${id}')">رسالة</button><button class="btn sm ${f?'sec':''}" onclick="toggleFollow('${id}',${f})">${f?'بتتابعه':'تابع'}</button>`}</div>
+  ${mine?`<div style="margin-top:10px"><div class="row" style="margin-bottom:8px"><button class="btn sm sec" onclick="document.getElementById('avfile').click()">غيّر صورة البروفايل</button><input id="avfile" type="file" accept="image/*" hidden onchange="setAvatar(this)"></div><input id="bio" value="${esc(u.bio)}" placeholder="نبذة عنك" maxlength="120"><div class="row" style="margin-top:8px"><input id="pname" value="${esc(u.name)}" maxlength="40"><button class="btn sm" onclick="saveProfile()">حفظ</button></div></div>`:`<div class="body">${esc(u.bio)}</div>`}
+  <div class="stats"><span><b>${posts.length}</b> منشور</span><span><b>${fo.count||0}</b> متابِع</span><span><b>${fg.count||0}</b> بيتابع</span></div></div>`+
+  (posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش منشورات</div>');
+}
+async function setAvatar(el){
+  const f=el.files[0];el.value='';if(!f||!f.type.startsWith('image/'))return toast('اختار صورة');
+  toast('بنرفع الصورة...');
+  try{const m=await prepMedia(f,400);const url=await uploadMedia(m);const {error}=await sb.from('profiles').update({avatar_url:url}).eq('id',S.user.id);if(error)throw error;S.me.avatar_url=url;toast('اتغيّرت الصورة');render(true)}
+  catch(e){toast('حصلت مشكلة: '+(e.message||''))}
+}
+async function saveProfile(){const bio=document.getElementById('bio').value.slice(0,120),name=document.getElementById('pname').value.trim()||S.me.name;const {error}=await sb.from('profiles').update({bio,name}).eq('id',S.user.id);if(error)return toast('حصلت مشكلة');S.me.name=name;toast('اتحفظ');render(true)}
+async function openProfile(id){S.viewProfile=id;S.thread=null;window.scrollTo(0,0);render()}
+
+/* ---------- render ---------- */
+let rendering=false;
+async function render(soft){
+  if(!S.user||!S.me){$app.innerHTML=authView();return}
+  if(rendering)return;rendering=true;
+  const y=window.scrollY;
+  try{
+    let inner;lastThreadSig='';
+    if(S.viewProfile)inner=await profileView(S.viewProfile);
+    else if(S.tab==='home')inner=await homeView();
+    else if(S.tab==='explore')inner=await exploreView();
+    else if(S.tab==='msgs')inner=await msgsView();
+    else if(S.tab==='notif')inner=await notifView();
+    else inner=await profileView(S.user.id);
+    $app.innerHTML=shell(inner+(S.viewProfile?`<div class="center"><button class="btn sec sm" onclick="S.viewProfile=null;render()">رجوع</button></div>`:''));
+    if(S.tab==='msgs'&&S.thread)await refreshThread();
+    else if(soft)window.scrollTo(0,y);
+    if(S.tab!=='notif')updateBadges();
+  }finally{rendering=false}
+}
+init();
+</script>
+</body>
+</html>
