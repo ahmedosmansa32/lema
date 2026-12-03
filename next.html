@@ -174,7 +174,7 @@ function postHTML(p){
   ${p.body&&p.body.trim()?`<div class="body">${linkTags(p.body)}</div>`:''}${mediaHTML(p.media_url,p.media_type)}
   <div class="act"><button class="${liked?'on':''}" onclick="toggleLike(${p.id},${liked})">${liked?'♥':'♡'} ${(p.likes||[]).length}</button>
   <button onclick="toggleCm(${p.id})">💬 ${cms.length}</button><span class="sp"></span>
-  ${own?`<button onclick="delPost(${p.id})">حذف</button>`:`<button onclick="openThread('${p.user_id}')">رسالة</button><button onclick="report(${p.id})">إبلاغ</button><button onclick="blockUser('${p.user_id}')">حظر</button>`}</div>
+  ${own?`<button onclick="delPost(${p.id},'${esc(p.media_url||'')}')">حذف</button>`:`<button onclick="openThread('${p.user_id}')">رسالة</button><button onclick="report(${p.id})">إبلاغ</button><button onclick="blockUser('${p.user_id}')">حظر</button>`}</div>
   ${open?`<div>${cms.filter(c=>!S.blocked.has(c.user_id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(c=>`<div class="cm"><b>${esc(c.profiles?.name)}</b> <span class="mute">@${esc(c.profiles?.handle)}</span><div>${linkTags(c.body)}</div></div>`).join('')}
   <div class="row" style="margin-top:6px"><input id="ci${p.id}" placeholder="اكتب تعليق" maxlength="280" onkeydown="if(event.key==='Enter')addComment(${p.id})"><button class="btn sm" onclick="addComment(${p.id})">أرسل</button></div></div>`:''}</div>`;
 }
@@ -210,7 +210,8 @@ async function addPost(){
 async function toggleLike(id,liked){const r=liked?await sb.from('likes').delete().eq('post_id',id).eq('user_id',S.user.id):await sb.from('likes').insert({post_id:id});if(r.error)toast('حصلت مشكلة');render(true)}
 function toggleCm(id){S.openComments.has(id)?S.openComments.delete(id):S.openComments.add(id);render(true)}
 async function addComment(id){const el=document.getElementById('ci'+id),t=el.value.trim();if(!t)return;const {error}=await sb.from('comments').insert({post_id:id,body:t});if(error)return toast('حصلت مشكلة');render(true)}
-async function delPost(id){if(!confirm('تحذف المنشور؟'))return;await sb.from('posts').delete().eq('id',id);render(true)}
+async function rmMedia(u){try{const k='/object/public/media/';const i=(u||'').indexOf(k);if(i>0)await sb.storage.from('media').remove([decodeURIComponent(u.slice(i+k.length))])}catch(e){}}
+async function delPost(id,u){if(!confirm('تحذف المنشور؟'))return;await sb.from('posts').delete().eq('id',id);rmMedia(u);render(true)}
 async function report(id){const r=prompt('سبب الإبلاغ (اختياري)');if(r===null)return;const {error}=await sb.from('reports').insert({post_id:id,reason:r.slice(0,200)});toast(error?'حصلت مشكلة':'تم الإبلاغ، شكرًا')}
 async function blockUser(id){if(!confirm('تحظر الحساب ده؟ مش هتشوف منشوراته.'))return;await sb.from('blocks').insert({blocked:id});S.blocked.add(id);S.following.delete(id);toast('تم الحظر');render(true)}
 async function toggleFollow(id,f){const r=f?await sb.from('follows').delete().eq('follower',S.user.id).eq('following',id):await sb.from('follows').insert({following:id});if(r.error)return toast('حصلت مشكلة');f?S.following.delete(id):S.following.add(id);render(true)}
@@ -236,7 +237,7 @@ function openStory(uid){
     <div class="who">${av(s.profiles,36)}<b>${esc(s.profiles?.name)}</b><span style="opacity:.7;font-size:12px">${fmt(s.created_at)}</span><span class="sp"></span>${own?`<button class="x" id="stdel" style="font-size:14px">حذف</button>`:''}<button class="x" id="stx">✕</button></div>
     ${mediaHTML(s.media_url,s.media_type).replace('controls','').replace('<video','<video autoplay')}${s.caption?`<div class="cap">${esc(s.caption)}</div>`:''}`;
     v.querySelector('#stx').onclick=e=>{e.stopPropagation();close()};
-    const d=v.querySelector('#stdel');if(d)d.onclick=async e=>{e.stopPropagation();await sb.from('stories').delete().eq('id',s.id);close();render(true)};
+    const d=v.querySelector('#stdel');if(d)d.onclick=async e=>{e.stopPropagation();await sb.from('stories').delete().eq('id',s.id);rmMedia(s.media_url);close();render(true)};
     const bar=v.querySelectorAll('.bars i b')[i];
     const next=()=>{i++;show()};
     const vid=v.querySelector('video');
