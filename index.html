@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>لمة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--teal:#0f766e;--teal2:#14b8a6;--sand:#f5efe3;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--sand);color:var(--ink)}
+#app{max-width:640px;margin:0 auto;min-height:100vh;background:#fff;position:relative;padding-bottom:70px}
+header{position:sticky;top:0;background:var(--teal);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+header h1{margin:0;font-size:22px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:20px;padding:8px 18px;font-weight:600}
+.btn.sec{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+.btn.sm{padding:4px 12px;font-size:13px}
+.btn:disabled{opacity:.5}
+input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;direction:rtl}
+textarea{resize:none;min-height:70px}
+.box{padding:14px 16px;border-bottom:1px solid var(--line)}
+.post .top{display:flex;gap:10px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;background:var(--teal2);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.nm{font-weight:700;cursor:pointer}.hd{color:var(--mute);font-size:13px;direction:ltr;display:inline-block}
+.body{margin:8px 0;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.act{display:flex;gap:18px;color:var(--mute);font-size:14px;align-items:center}
+.act button{background:none;border:0;color:var(--mute);padding:4px 0}
+.act .on{color:#e11d48}
+.tag{color:var(--teal);cursor:pointer}
+.cm{background:#f9fafb;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:640px;margin:0 auto;background:#fff;border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;border:0;padding:12px 0;font-size:13px;color:var(--mute)}
+nav button.on{color:var(--teal);font-weight:700}
+.badge{background:#e11d48;color:#fff;border-radius:10px;padding:0 6px;font-size:11px;margin-inline-start:4px}
+.mute{color:var(--mute);font-size:13px}
+.center{text-align:center;padding:30px 16px}
+.err{color:#b91c1c;font-size:14px;margin:8px 0;min-height:18px}
+.hero{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;padding:36px 20px;text-align:center}
+.hero h2{margin:0 0 6px;font-size:34px}
+.stats{display:flex;gap:18px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center}
+.sp{flex:1}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;z-index:20}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPABASE_URL='https://gievhhhddlshqveakgus.supabase.co';
+const SUPABASE_KEY='sb_publishable_3lxIWuu5MXMiKOFmRopUDg_pVbC3mnP';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $app=document.getElementById('app');
+const S={user:null,me:null,tab:'home',blocked:new Set(),following:new Set(),openComments:new Set(),viewProfile:null,query:'',authMode:'in',seen:+(localStorage.lema_seen||0)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return 'الآن';if(s<3600)return 'من '+Math.floor(s/60)+' د';if(s<86400)return 'من '+Math.floor(s/3600)+' س';return new Date(d).toLocaleDateString('ar-EG')};
+const linkTags=t=>esc(t).replace(/#([\p{L}\p{N}_]+)/gu,(m,w)=>`<span class="tag" onclick="searchTag('${w}')">#${w}</span>`);
+const toast=m=>{const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)};
+const ini=n=>esc((n||'?').trim().charAt(0));
+
+async function init(){
+  const {data:{session}}=await sb.auth.getSession();
+  S.user=session?.user||null;
+  if(S.user) await loadMe();
+  render();
+  sb.auth.onAuthStateChange(async(_e,s)=>{const u=s?.user||null;if((u?.id)!==(S.user?.id)){S.user=u;if(u)await loadMe();else S.me=null;render()}});
+  setInterval(()=>{if(S.user&&(S.tab==='home'||S.tab==='notif')&&!document.activeElement?.matches('input,textarea'))render(true)},45000);
+}
+async function loadMe(){
+  const {data}=await sb.from('profiles').select('*').eq('id',S.user.id).single();S.me=data;
+  const [b,f]=await Promise.all([sb.from('blocks').select('blocked'),sb.from('follows').select('following').eq('follower',S.user.id)]);
+  S.blocked=new Set((b.data||[]).map(x=>x.blocked));S.following=new Set((f.data||[]).map(x=>x.following));
+}
+function authView(){
+  const up=S.authMode==='up';
+  return `<div class="hero"><h2>لمة</h2><div>مكان الناس تتجمع فيه وتتكلم</div></div>
+  <div class="box"><div class="err" id="err"></div>
+  ${up?'<input id="nm" placeholder="الاسم" maxlength="40"><br><br>':''}
+  <input id="hd" placeholder="اسم المستخدم (حروف إنجليزي وأرقام و _)" dir="ltr" maxlength="20" autocapitalize="none"><br><br>
+  <input id="pw" type="password" placeholder="كلمة المرور (6 حروف على الأقل)" dir="ltr"><br><br>
+  <button class="btn" style="width:100%" onclick="doAuth()">${up?'إنشاء حساب':'دخول'}</button>
+  <p class="center mute">${up?'عندك حساب؟':'لسه ماعندكش حساب؟'} <a href="#" onclick="S.authMode='${up?'in':'up'}';render();return false" style="color:var(--teal);font-weight:700">${up?'ادخل':'سجّل'}</a></p>
+  <p class="mute">بإنشاء حساب بتوافق إنك ماتنشرش حاجة مسيئة، وأي منشور ممكن يتبلّغ عنه.</p></div>`;
+}
+async function doAuth(){
+  const hd=document.getElementById('hd').value.trim().toLowerCase(),pw=document.getElementById('pw').value,er=document.getElementById('err');
+  if(!/^[a-z0-9_]{3,20}$/.test(hd)){er.textContent='اسم المستخدم 3 إلى 20 حرف إنجليزي أو رقم أو _';return}
+  if(pw.length<6){er.textContent='كلمة المرور قصيرة';return}
+  const email=hd+'@lema-app.com';er.textContent='...';
+  if(S.authMode==='up'){
+    const name=document.getElementById('nm').value.trim()||hd;
+    const {error}=await sb.auth.signUp({email,password:pw,options:{data:{handle:hd,name}}});
+    if(error){er.textContent=/already|registered/i.test(error.message)?'اسم المستخدم ده مستخدم':'مشكلة: '+error.message;return}
+  }else{
+    const {error}=await sb.auth.signInWithPassword({email,password:pw});
+    if(error){er.textContent='اسم المستخدم أو كلمة المرور غلط';return}
+  }
+}
+function shell(inner){
+  const unread=S.badge||0;
+  return `<header><h1>لمة</h1><div class="row"><span class="mute" style="color:#d1fae5">@${esc(S.me?.handle||'')}</span><button class="btn sm sec" onclick="sb.auth.signOut()">خروج</button></div></header>
+  <div id="main">${inner}</div>
+  <nav>${[['home','الرئيسية'],['explore','استكشاف'],['notif','الإشعارات'+(unread?`<span class="badge">${unread}</span>`:'')],['me','حسابي']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</nav>`;
+}
+function go(t){S.tab=t;S.viewProfile=null;render()}
+function searchTag(w){S.tab='explore';S.query='#'+w;S.viewProfile=null;render()}
+function postHTML(p){
+  const liked=(p.likes||[]).some(l=>l.user_id===S.user.id),own=p.user_id===S.user.id;
+  const cms=p.comments||[],open=S.openComments.has(p.id);
+  return `<div class="box post" id="p${p.id}"><div class="top"><div class="av">${ini(p.profiles?.name)}</div><div><span class="nm" onclick="openProfile('${p.user_id}')">${esc(p.profiles?.name)}</span> <span class="hd">@${esc(p.profiles?.handle)}</span><div class="mute">${fmt(p.created_at)}</div></div></div>
+  <div class="body">${linkTags(p.body)}</div>
+  <div class="act"><button class="${liked?'on':''}" onclick="toggleLike(${p.id},${liked})">${liked?'♥':'♡'} ${(p.likes||[]).length}</button>
+  <button onclick="toggleCm(${p.id})">💬 ${cms.length}</button><span class="sp"></span>
+  ${own?`<button onclick="delPost(${p.id})">حذف</button>`:`<button onclick="report(${p.id})">إبلاغ</button><button onclick="blockUser('${p.user_id}')">حظر</button>`}</div>
+  ${open?`<div>${cms.filter(c=>!S.blocked.has(c.user_id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(c=>`<div class="cm"><b>${esc(c.profiles?.name)}</b> <span class="mute">@${esc(c.profiles?.handle)}</span><div>${linkTags(c.body)}</div></div>`).join('')}
+  <div class="row" style="margin-top:6px"><input id="ci${p.id}" placeholder="اكتب تعليق" maxlength="280" onkeydown="if(event.key==='Enter')addComment(${p.id})"><button class="btn sm" onclick="addComment(${p.id})">أرسل</button></div></div>`:''}</div>`;
+}
+const POSTQ='*, profiles:user_id(handle,name), likes(user_id), comments(id,body,created_at,user_id,profiles:user_id(handle,name))';
+async function homeView(){
+  const {data,error}=await sb.from('posts').select(POSTQ).order('created_at',{ascending:false}).limit(60);
+  if(error)return `<div class="center err">تعذّر التحميل</div>`;
+  const posts=(data||[]).filter(p=>!S.blocked.has(p.user_id));
+  return `<div class="box"><textarea id="newp" maxlength="280" placeholder="إيه الجديد؟" oninput="document.getElementById('cnt').textContent=this.value.length"></textarea>
+  <div class="row"><span class="mute"><span id="cnt">0</span>/280</span><span class="sp"></span><button class="btn" onclick="addPost()">انشر</button></div></div>`+
+  (posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش منشورات لسه. كن أول واحد ينشر!</div>');
+}
+async function exploreView(){
+  const q=S.query.trim();
+  const box=`<div class="box"><input id="q" value="${esc(q)}" placeholder="ابحث عن ناس أو كلمات أو #وسم" onkeydown="if(event.key==='Enter'){S.query=this.value;render()}"></div>`;
+  if(!q){
+    const {data}=await sb.from('posts').select('body').order('created_at',{ascending:false}).limit(200);
+    const c={};(data||[]).forEach(p=>(p.body.match(/#[\p{L}\p{N}_]+/gu)||[]).forEach(t=>c[t]=(c[t]||0)+1));
+    const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    const {data:ppl}=await sb.from('profiles').select('id,handle,name').order('created_at',{ascending:false}).limit(8);
+    return box+`<div class="box"><b>الأكثر تداولًا</b><div style="margin-top:8px">${top.length?top.map(([t,n])=>`<div class="tag" onclick="searchTag('${t.slice(1)}')">${esc(t)} <span class="mute">(${n})</span></div>`).join(''):'<span class="mute">لسه مفيش وسوم</span>'}</div></div>
+    <div class="box"><b>ناس جديدة</b>${(ppl||[]).filter(u=>u.id!==S.user.id&&!S.blocked.has(u.id)).map(personRow).join('')}</div>`;
+  }
+  const term=q.replace(/[%,()]/g,' ');
+  const [pp,po]=await Promise.all([
+    q.startsWith('#')?{data:[]}:sb.from('profiles').select('id,handle,name').or(`handle.ilike.%${term}%,name.ilike.%${term}%`).limit(10),
+    sb.from('posts').select(POSTQ).ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(40)]);
+  const posts=(po.data||[]).filter(p=>!S.blocked.has(p.user_id));
+  return box+((pp.data||[]).length?`<div class="box"><b>ناس</b>${pp.data.filter(u=>!S.blocked.has(u.id)).map(personRow).join('')}</div>`:'')+(posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش نتائج</div>');
+}
+function personRow(u){
+  const f=S.following.has(u.id);
+  return `<div class="row" style="margin-top:10px"><div class="av">${ini(u.name)}</div><div class="sp" onclick="openProfile('${u.id}')" style="cursor:pointer"><b>${esc(u.name)}</b> <span class="hd">@${esc(u.handle)}</span></div>${u.id===S.user.id?'':`<button class="btn sm ${f?'sec':''}" onclick="toggleFollow('${u.id}',${f})">${f?'بتتابعه':'تابع'}</button>`}</div>`;
+}
+async function notifView(){
+  const [l,c]=await Promise.all([
+    sb.from('likes').select('created_at,profiles:user_id(name,handle),posts!inner(user_id,body)').eq('posts.user_id',S.user.id).neq('user_id',S.user.id).order('created_at',{ascending:false}).limit(30),
+    sb.from('comments').select('created_at,body,user_id,profiles:user_id(name,handle),posts!inner(user_id,body)').eq('posts.user_id',S.user.id).neq('user_id',S.user.id).order('created_at',{ascending:false}).limit(30)]);
+  const items=[...(l.data||[]).map(x=>({t:x.created_at,u:x.profiles,k:'like',p:x.posts.body,uid:null})),...(c.data||[]).map(x=>({t:x.created_at,u:x.profiles,k:'comment',p:x.posts.body,m:x.body,uid:x.user_id}))].filter(x=>!x.uid||!S.blocked.has(x.uid)).sort((a,b)=>new Date(b.t)-new Date(a.t)).slice(0,40);
+  S.lastNotif=items.length?+new Date(items[0].t):0;
+  S.seen=Date.now();localStorage.lema_seen=S.seen;S.badge=0;
+  return items.length?items.map(i=>`<div class="box"><b>${esc(i.u?.name)}</b> ${i.k==='like'?'أعجبه منشورك':'علّق على منشورك'} <span class="mute">${fmt(i.t)}</span><div class="mute" style="margin-top:4px">«${esc(i.p.slice(0,60))}»</div>${i.m?`<div class="cm">${esc(i.m)}</div>`:''}</div>`).join(''):'<div class="center mute">مفيش إشعارات لسه</div>';
+}
+async function profileView(id){
+  const [pr,po,fo,fg]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',id).single(),
+    sb.from('posts').select(POSTQ).eq('user_id',id).order('created_at',{ascending:false}).limit(40),
+    sb.from('follows').select('follower',{count:'exact',head:true}).eq('following',id),
+    sb.from('follows').select('following',{count:'exact',head:true}).eq('follower',id)]);
+  const u=pr.data;if(!u)return '<div class="center err">الحساب مش موجود</div>';
+  const mine=id===S.user.id,f=S.following.has(id),posts=po.data||[];
+  return `<div class="box"><div class="row"><div class="av" style="width:64px;height:64px;font-size:26px">${ini(u.name)}</div><div class="sp"><div class="nm">${esc(u.name)}</div><div class="hd">@${esc(u.handle)}</div></div>
+  ${mine?'':`<button class="btn sm ${f?'sec':''}" onclick="toggleFollow('${id}',${f})">${f?'بتتابعه':'تابع'}</button>`}</div>
+  ${mine?`<div style="margin-top:10px"><input id="bio" value="${esc(u.bio)}" placeholder="نبذة عنك" maxlength="120"><div class="row" style="margin-top:8px"><input id="pname" value="${esc(u.name)}" maxlength="40"><button class="btn sm" onclick="saveProfile()">حفظ</button></div></div>`:`<div class="body">${esc(u.bio)}</div>`}
+  <div class="stats"><span><b>${posts.length}</b> منشور</span><span><b>${fo.count||0}</b> متابِع</span><span><b>${fg.count||0}</b> بيتابع</span></div></div>`+
+  (posts.length?posts.map(postHTML).join(''):'<div class="center mute">مفيش منشورات</div>');
+}
+let rendering=false;
+async function render(soft){
+  if(!S.user||!S.me){$app.innerHTML=authView();return}
+  if(rendering)return;rendering=true;
+  const y=window.scrollY;
+  try{
+    let inner;
+    if(S.viewProfile)inner=await profileView(S.viewProfile);
+    else if(S.tab==='home')inner=await homeView();
+    else if(S.tab==='explore')inner=await exploreView();
+    else if(S.tab==='notif')inner=await notifView();
+    else inner=await profileView(S.user.id);
+    if(S.tab!=='notif')updateBadge();
+    $app.innerHTML=shell(inner+(S.viewProfile?`<div class="center"><button class="btn sec sm" onclick="S.viewProfile=null;render()">رجوع</button></div>`:''));
+    if(soft)window.scrollTo(0,y);
+  }finally{rendering=false}
+}
+async function updateBadge(){
+  try{
+    const since=new Date(S.seen||0).toISOString();
+    const [l,c]=await Promise.all([
+      sb.from('likes').select('post_id,posts!inner(user_id)',{count:'exact',head:true}).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).gt('created_at',since),
+      sb.from('comments').select('id,posts!inner(user_id)',{count:'exact',head:true}).eq('posts.user_id',S.user.id).neq('user_id',S.user.id).gt('created_at',since)]);
+    const n=(l.count||0)+(c.count||0);
+    if(n!==S.badge){S.badge=n;const b=document.querySelector('nav button:nth-child(3)');if(b)b.innerHTML='الإشعارات'+(n?`<span class="badge">${n}</span>`:'')}
+  }catch(e){}
+}
+async function openProfile(id){S.viewProfile=id;window.scrollTo(0,0);render()}
+async function addPost(){const t=document.getElementById('newp').value.trim();if(!t)return;const {error}=await sb.from('posts').insert({body:t});if(error)return toast('ماتنشرش: '+error.message);render()}
+async function toggleLike(id,liked){const r=liked?await sb.from('likes').delete().eq('post_id',id).eq('user_id',S.user.id):await sb.from('likes').insert({post_id:id});if(r.error)toast('حصلت مشكلة');render(true)}
+function toggleCm(id){S.openComments.has(id)?S.openComments.delete(id):S.openComments.add(id);render(true)}
+async function addComment(id){const el=document.getElementById('ci'+id),t=el.value.trim();if(!t)return;const {error}=await sb.from('comments').insert({post_id:id,body:t});if(error)return toast('حصلت مشكلة');render(true)}
+async function delPost(id){if(!confirm('تحذف المنشور؟'))return;await sb.from('posts').delete().eq('id',id);render(true)}
+async function report(id){const r=prompt('سبب الإبلاغ (اختياري)');if(r===null)return;const {error}=await sb.from('reports').insert({post_id:id,reason:r.slice(0,200)});toast(error?'حصلت مشكلة':'تم الإبلاغ، شكرًا')}
+async function blockUser(id){if(!confirm('تحظر الحساب ده؟ مش هتشوف منشوراته.'))return;await sb.from('blocks').insert({blocked:id});S.blocked.add(id);S.following.delete(id);toast('تم الحظر');render(true)}
+async function toggleFollow(id,f){const r=f?await sb.from('follows').delete().eq('follower',S.user.id).eq('following',id):await sb.from('follows').insert({following:id});if(r.error)return toast('حصلت مشكلة');f?S.following.delete(id):S.following.add(id);render(true)}
+async function saveProfile(){const bio=document.getElementById('bio').value.slice(0,120),name=document.getElementById('pname').value.trim()||S.me.name;const {error}=await sb.from('profiles').update({bio,name}).eq('id',S.user.id);if(error)return toast('حصلت مشكلة');S.me.name=name;toast('اتحفظ');render(true)}
+init();
+</script>
+</body>
+</html>
